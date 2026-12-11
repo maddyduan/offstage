@@ -125,7 +125,7 @@ test.describe('Feature 3: payment link and instant payout', () => {
 
   test('F11-H3 instant payout is offered only for on-platform brands', async ({ page }) => {
     await resetData(page);
-    await page.goto('/#/payments');
+    await page.goto('/#/invoices');
 
     // Northwind is on the platform -> instant payout available.
     const northwindRow = page.locator('tr', { hasText: 'INV-2026-0001' });
@@ -139,7 +139,7 @@ test.describe('Feature 3: payment link and instant payout', () => {
 
   test('F11-H4 instant payout modal shows both options and the fee', async ({ page }) => {
     await resetData(page);
-    await page.goto('/#/payments');
+    await page.goto('/#/invoices');
     await page.locator('tr', { hasText: 'INV-2026-0001' }).getByRole('button', { name: 'Get paid now' }).click();
 
     await expect(page.getByText('Wait for terms')).toBeVisible();

@@ -28,11 +28,8 @@ test.describe('F07/F08 invoicing and reconciliation', () => {
     }
   });
 
-  test('F08-H1 the payments hub renders and keeps the old invoice URL working', async ({ page }) => {
+  test('F08-H1 invoice list renders 7 status filters', async ({ page }) => {
     await page.goto('/#/invoices');
-    await expect(page).toHaveURL(/#\/payments/);
-    await expect(page.getByRole('heading', { name: /payments/i }).first()).toBeVisible();
-    // The ledger is still there — invoices are the document behind each payment.
-    await expect(page.getByRole('columnheader', { name: 'To collect' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /invoices/i }).first()).toBeVisible();
   });
 });

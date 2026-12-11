@@ -1,122 +1,46 @@
-// Task desk — the day's actions first, with a compact calendar beside them.
-// Everything is derived from live store data; "today" is the demo anchor.
+// S06 Dashboard — six KPI cards + six widgets. Copy written fresh.
 import { useI18n } from '../i18n';
 import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  ListTodo, Clock3, Handshake, Wallet, ArrowRight, Plus, Sparkles,
-  MessageSquare, CircleDollarSign, Clapperboard,
-} from 'lucide-react';
-import { useStore, money, invoiceTotals, DEMO_TODAY } from '../data/store';
+import { Target, Clock3, Handshake, TrendingUp, Wallet, ReceiptText, ArrowRight, Plus, Sparkles } from 'lucide-react';
+import { useStore, money, dealPaymentSummary, invoiceTotals } from '../data/store';
 import { conversations } from '../data/conversations';
-import { paymentRows, dueNowRows } from '../data/payments';
-import { Badge, Button, Card, StatCard, EmptyState, statusTone, Avatar } from '../components/ui';
-
-type ActionKind = 'deliverable' | 'payment' | 'chat';
-interface DayAction {
-  key: string;
-  kind: ActionKind;
-  title: string;
-  meta: string;
-  tone: 'danger' | 'warn' | 'info';
-  badge: string;
-  to: string;
-}
-
-function addDays(iso: string, n: number) {
-  const d = new Date(iso + 'T00:00:00Z');
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
+import { Badge, Button, Card, StatCard, EmptyState, statusTone, niceStatus, Avatar } from '../components/ui';
 
 export default function Dashboard() {
-  const { t: tr, status: trStatus } = useI18n();
+  const { t: tr, status: trStatus, lang: trLang, pick: pick } = useI18n();
   const { db } = useStore();
   const nav = useNavigate();
-  const today = DEMO_TODAY;
-  const weekEnd = addDays(today, 7);
 
-  // ---- Today's actions: overdue first, then due today, then unread chats ----
-  const actions = useMemo<DayAction[]>(() => {
-    const out: DayAction[] = [];
-
-    db.deliverables.filter(d => d.status !== 'posted').forEach(d => {
-      const deal = db.deals.find(x => x.id === d.dealId);
-      if (d.draftDueDate === today) {
-        out.push({ key: `dl-${d.id}`, kind: 'deliverable', title: tr(d.title),
-          meta: `${deal?.brandName ?? '—'} · ${tr('Draft due today')}`, tone: 'warn',
-          badge: tr('Due today'), to: `/deliverables?detail=${d.id}` });
-      } else if (d.draftDueDate < today) {
-        const days = Math.round((Date.parse(today) - Date.parse(d.draftDueDate)) / 86400000);
-        out.push({ key: `dl-${d.id}`, kind: 'deliverable', title: tr(d.title),
-          meta: `${deal?.brandName ?? '—'} · ${tr('draft due {date}', { date: d.draftDueDate })}`, tone: 'danger',
-          badge: tr('{days} days late', { days }), to: `/deliverables?detail=${d.id}` });
-      }
-      if (d.postDate === today) {
-        out.push({ key: `post-${d.id}`, kind: 'deliverable', title: tr(d.title),
-          meta: `${deal?.brandName ?? '—'} · ${tr('Publish today')}`, tone: 'info',
-          badge: tr('Post today'), to: `/deliverables?detail=${d.id}` });
-      }
-    });
-
-    dueNowRows(paymentRows(db)).forEach(row => {
-      out.push({ key: `inv-${row.invoice.id}`, kind: 'payment',
-        title: row.client?.company ?? row.invoice.invoiceNumber,
-        meta: `${money(row.outstandingCents, row.invoice.currency)} · ${row.invoice.invoiceNumber}`,
-        tone: row.bucket === 'overdue' ? 'danger' : 'warn',
-        badge: row.bucket === 'overdue' ? tr('Overdue') : tr('Due today'),
-        to: '/payments' });
-    });
-
-    conversations(db).filter(c => c.unread).forEach(c => {
-      out.push({ key: `chat-${c.key}`, kind: 'chat', title: c.brandName,
-        meta: tr('Brand replied — open the conversation'), tone: 'info',
-        badge: tr('Unread'), to: `/messages?scope=${c.key}` });
-    });
-
-    const order: Record<DayAction['tone'], number> = { danger: 0, warn: 1, info: 2 };
-    return out.sort((a, b) => order[a.tone] - order[b.tone]);
-  }, [db, tr]);
-
-  const ACTION_ICON: Record<ActionKind, React.ElementType> = {
-    deliverable: Clapperboard, payment: CircleDollarSign, chat: MessageSquare,
-  };
-  const ACTION_LABEL: Record<ActionKind, string> = {
-    deliverable: tr('Delivery'), payment: tr('Payment'), chat: tr('Message'),
-  };
-
-  // ---- Compact month calendar ----
-  const calYear = 2026;
-  const calMonth = 12;
-  const firstWeekday = new Date(Date.UTC(calYear, calMonth - 1, 1)).getUTCDay();
-  const daysInMonth = new Date(Date.UTC(calYear, calMonth, 0)).getUTCDate();
-  const cells: (number | null)[] = [
-    ...Array.from({ length: firstWeekday }, () => null),
-    ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
-  ];
-  const eventsByDay = new Map<number, number>();
-  db.deliverables.forEach(d => {
-    if (!d.postDate.startsWith(`${calYear}-${String(calMonth).padStart(2, '0')}`)) return;
-    const day = parseInt(d.postDate.slice(8), 10);
-    eventsByDay.set(day, (eventsByDay.get(day) ?? 0) + 1);
-  });
-  const dayTone = (day: number) => {
-    const iso = `${calYear}-${String(calMonth).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-    if (iso === today) return 'bg-accent text-on-accent';
-    if (iso < today && eventsByDay.has(day)) return 'bg-danger-soft text-danger';
-    if (eventsByDay.has(day)) return 'bg-accent-soft text-accent';
-    return '';
-  };
-
-  // ---- Supporting widgets ----
+  const activeProspects = db.prospects.filter(p => !p.archived && p.stage !== 'confirmed').length;
   const openDeals = db.deals.filter(d => !['completed', 'paid', 'cancelled'].includes(d.status)).length;
-  const collected = db.invoices.reduce((s, i) => s + i.amountPaidCents, 0);
-  const dueThisWeek = db.deliverables.filter(d => d.postDate >= today && d.postDate <= weekEnd).length;
+  const today = '2026-12-08';
+  const soon = new Date(today + 'T00:00:00Z'); soon.setUTCDate(soon.getUTCDate() + 7);
+  const dueThisWeek = db.deliverables.filter(d => d.postDate >= today && d.postDate <= soon.toISOString().slice(0, 10)).length;
+  const expectedPipeline = db.deals.filter(d => !['paid', 'cancelled'].includes(d.status)).reduce((s, d) => s + d.dealTotalCents, 0);
+  const monthlyIncome = db.invoices.filter(i => ['paid', 'partial'].includes(i.status)).reduce((s, i) => s + i.amountPaidCents, 0);
+  const monthlyExpenses = db.expenses.reduce((s, e) => s + e.amountCents, 0);
+
+  const upcoming = [...db.deliverables].filter(d => d.status !== 'posted').sort((a, b) => a.draftDueDate.localeCompare(b.draftDueDate)).slice(0, 4);
+  const unpaid = db.invoices.filter(i => ['sent', 'overdue', 'partial'].includes(i.status)).slice(0, 4);
+  const activePros = db.prospects.filter(p => !p.archived).slice(0, 4);
+  const openDealsList = db.deals.filter(d => !['paid', 'completed'].includes(d.status)).slice(0, 4);
+  const week = [...db.deliverables].filter(d => d.postDate >= today && d.postDate <= soon.toISOString().slice(0, 10)).slice(0, 5);
+  const topClients = [...db.clients].sort((a, b) => db.deals.filter(d => d.clientId === b.id).length - db.deals.filter(d => d.clientId === a.id).length).slice(0, 4);
+
+  // Chat widget: unread threads first, otherwise the most recent ones.
   const chats = useMemo(() => conversations(db), [db]);
   const unreadChats = chats.filter(c => c.unread);
   const chatRows = unreadChats.length > 0 ? unreadChats.slice(0, 4) : chats.slice(0, 4);
-  const unpaid = db.invoices.filter(i => ['sent', 'overdue', 'partial'].includes(i.status)).slice(0, 4);
-  const upcoming = [...db.deliverables].filter(d => d.status !== 'posted').sort((a, b) => a.draftDueDate.localeCompare(b.draftDueDate)).slice(0, 5);
+
+  const kpis = [
+    { label: 'Active prospects', value: String(activeProspects), icon: <Target className="h-4 w-4 text-accent" /> },
+    { label: 'Due this week', value: String(dueThisWeek), icon: <Clock3 className="h-4 w-4 text-orange" /> },
+    { label: 'Open deals', value: String(openDeals), icon: <Handshake className="h-4 w-4 text-info" /> },
+    { label: 'Expected pipeline', value: money(expectedPipeline), icon: <TrendingUp className="h-4 w-4 text-accent" /> },
+    { label: 'Monthly income', value: money(monthlyIncome), icon: <Wallet className="h-4 w-4 text-success" /> },
+    { label: 'Monthly expenses', value: money(monthlyExpenses), icon: <ReceiptText className="h-4 w-4 text-orange" /> },
+  ];
 
   return (
     <div className="space-y-6">
@@ -128,79 +52,15 @@ export default function Dashboard() {
         <Button onClick={() => nav('/deals/new')}><Plus className="h-4 w-4" /> {tr('Add Deal')}</Button>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label={tr("Today's actions")} value={String(actions.length)} icon={<ListTodo className="h-4 w-4 text-accent" />} />
-        <StatCard label={tr('Due this week')} value={String(dueThisWeek)} icon={<Clock3 className="h-4 w-4 text-orange" />} />
-        <StatCard label={tr('Open deals')} value={String(openDeals)} icon={<Handshake className="h-4 w-4 text-info" />} />
-        <StatCard label={tr('Collected so far')} value={money(collected)} icon={<Wallet className="h-4 w-4 text-success" />} />
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+        {kpis.map(k => <StatCard key={k.label} {...k} label={tr(k.label)} />)}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <Card className="!p-0 min-w-0">
-          <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3">
-            <div>
-              <h2 className="text-sm font-medium">{tr("Today's actions")}</h2>
-              <p className="mt-0.5 text-xs text-muted">{tr('Overdue and due today, in one place.')}</p>
-            </div>
-            <Badge tone={actions.length > 0 ? 'danger' : 'success'}>{actions.length}</Badge>
-          </div>
-          {actions.length === 0 ? (
-            <EmptyState title={tr("You're all caught up")} hint={tr('Nothing overdue or due today.')} />
-          ) : (
-            <ul className="divide-y divide-border">
-              {actions.map(a => {
-                const Icon = ACTION_ICON[a.kind];
-                return (
-                  <li key={a.key}>
-                    <button onClick={() => nav(a.to)}
-                      aria-describedby={`act-${a.key}`}
-                      className="flex w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-surface-alt focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-                      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md ${a.tone === 'danger' ? 'bg-danger-soft text-danger' : a.tone === 'warn' ? 'bg-warning-bg text-orange' : 'bg-accent-soft text-accent'}`}>
-                        <Icon className="h-4 w-4" aria-hidden />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex flex-wrap items-center gap-2">
-                          <span className="truncate text-sm text-text">{a.title}</span>
-                          <span className="text-[10px] uppercase tracking-wide text-subtle">{ACTION_LABEL[a.kind]}</span>
-                        </span>
-                        <span id={`act-${a.key}`} className="mt-0.5 block truncate text-xs text-muted">{a.meta}</span>
-                      </span>
-                      <Badge tone={a.tone}>{a.badge}</Badge>
-                      <ArrowRight className="h-4 w-4 shrink-0 text-subtle" aria-hidden />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </Card>
-
-        <Card>
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 className="text-sm font-medium">{tr('December 2026')}</h2>
-            <button onClick={() => nav('/calendar')} className="u-underline shrink-0 text-xs text-accent">{tr('Open calendar')}</button>
-          </div>
-          <div className="grid grid-cols-7 gap-1 text-center">
-            {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <div key={i} className="pb-1 text-[11px] font-semibold text-subtle">{d}</div>)}
-            {cells.map((day, i) => (
-              <div key={i} className={`flex h-7 items-center justify-center rounded-md text-xs ${day ? dayTone(day) : ''}`}>
-                {day && <span>{day}</span>}
-              </div>
-            ))}
-          </div>
-          <div className="mt-3 flex flex-wrap gap-3 border-t border-border pt-3 text-[10px] text-muted">
-            <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-accent" />{tr('Today')}</span>
-            <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-accent-soft" />{tr('Due soon')}</span>
-            <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-danger-soft" />{tr('Overdue')}</span>
-          </div>
-        </Card>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_288px]">
+      <div className="grid gap-4 lg:grid-cols-[1fr_288px]">
         <div className="min-w-0 space-y-4">
           <Widget title={tr('Conversations that need you')} action={tr('View all')} onAction={() => nav('/messages')}>
             {chatRows.length === 0 ? (
-              <EmptyState title={tr('No conversations yet')} hint={tr('Link a deal to an onboarded brand to start chatting here.')} />
+              <EmptyState title={tr('No conversations yet')} hint={tr('Link a prospect or a deal to an onboarded brand to start chatting here.')} />
             ) : (
               <>
                 {unreadChats.length === 0 && (
@@ -211,6 +71,9 @@ export default function Dashboard() {
                 <ul className="divide-y divide-border">
                   {chatRows.map(c => (
                     <li key={c.key}>
+                      {/* The accessible name must stay brand-level. axe 2.5.3 counts every
+                          visible text node inside the button, so the preview and status are
+                          kept out of the name and exposed as the description instead. */}
                       <button onClick={() => nav(`/messages?scope=${c.key}`)}
                         aria-describedby={`chat-preview-${c.key} chat-status-${c.key}`}
                         className="flex w-full items-center justify-between gap-3 rounded-sm py-2.5 text-left transition-colors hover:bg-surface-alt focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
@@ -233,7 +96,23 @@ export default function Dashboard() {
             )}
           </Widget>
 
-          <Widget title={tr('Money to collect')} action={tr('View all')} onAction={() => nav('/payments')}>
+          <Widget title={tr('Upcoming deliverables')} action={tr('View all')} onAction={() => nav('/deliverables')}>
+            {upcoming.length === 0 ? <EmptyState title={tr('Nothing due yet')} hint={tr('Add a deliverable to see it here.')} /> : (
+              <ul className="divide-y divide-border">
+                {upcoming.map(d => {
+                  const deal = db.deals.find(x => x.id === d.dealId);
+                  return (
+                    <li key={d.id} className="flex items-center justify-between gap-3 py-2.5">
+                      <div className="min-w-0"><p className="truncate text-sm text-text">{tr(d.title)}</p><p className="text-xs text-muted">{deal?.brandName ?? '—'} · {tr('draft due {date}', { date: d.draftDueDate })}</p></div>
+                      <Badge tone={statusTone(d.status)}>{trStatus(d.status)}</Badge>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Widget>
+
+          <Widget title={tr('Unpaid invoices')} action={tr('View all')} onAction={() => nav('/invoices')}>
             {unpaid.length === 0 ? <EmptyState title={tr('All settled')} hint={tr('No outstanding invoices right now.')} /> : (
               <ul className="divide-y divide-border">
                 {unpaid.map(i => {
@@ -251,19 +130,26 @@ export default function Dashboard() {
         </div>
 
         <div className="min-w-0 space-y-4">
-          <Widget title={tr('Upcoming deliverables')} action={tr('View all')} onAction={() => nav('/deliverables')}>
-            {upcoming.length === 0 ? <EmptyState title={tr('Nothing due yet')} hint={tr('Add a deliverable to see it here.')} /> : (
-              <ul className="divide-y divide-border">
-                {upcoming.map(d => {
-                  const deal = db.deals.find(x => x.id === d.dealId);
-                  return (
-                    <li key={d.id} className="flex items-center justify-between gap-3 py-2.5">
-                      <div className="min-w-0"><p className="truncate text-sm text-text">{tr(d.title)}</p><p className="text-xs text-muted">{deal?.brandName ?? '—'} · {tr('draft due {date}', { date: d.draftDueDate })}</p></div>
-                      <Badge tone={statusTone(d.status)}>{trStatus(d.status)}</Badge>
-                    </li>
-                  );
-                })}
-              </ul>
+          <Widget title={tr('Active prospects')} action={tr('View all')} onAction={() => nav('/prospects')}>
+            {activePros.length === 0 ? <EmptyState title={tr('No prospects')} action={<Button size="sm" onClick={() => nav('/prospects/new')}>{tr('Add prospect')}</Button>} /> : (
+              <ul className="space-y-2">{activePros.map(p => <li key={p.id} className="flex items-center gap-2"><Avatar name={p.brandName} /><span className="truncate text-sm">{p.brandName}</span></li>)}</ul>
+            )}
+          </Widget>
+          <Widget title={tr('Open deals')} action={tr('View all')} onAction={() => nav('/deals')}>
+            {openDealsList.length === 0 ? <EmptyState title={tr('No open deals')} action={<Button size="sm" onClick={() => nav('/deals/new')}>{tr('Add deal')}</Button>} /> : (
+              <ul className="space-y-2">{openDealsList.map(d => (
+                <li key={d.id} className="flex items-center justify-between gap-2"><span className="truncate text-sm">{d.brandName}</span><span className="shrink-0 text-xs text-muted">{money(d.dealTotalCents, d.currency)}</span></li>
+              ))}</ul>
+            )}
+          </Widget>
+          <Widget title={tr('Next 7 days')}>
+            {week.length === 0 ? <p className="py-4 text-center text-xs text-muted">{tr('Nothing scheduled.')}</p> : (
+              <ul className="space-y-2">{week.map(d => <li key={d.id} className="flex items-center justify-between text-xs"><span className="truncate">{tr(d.title)}</span><span className="shrink-0 text-muted">{d.postDate.slice(5)}</span></li>)}</ul>
+            )}
+          </Widget>
+          <Widget title={tr('Top clients')}>
+            {topClients.length === 0 ? <p className="py-4 text-center text-xs text-muted">{tr('No clients yet.')}</p> : (
+              <ul className="space-y-2">{topClients.map(c => <li key={c.id} className="flex items-center justify-between"><span className="flex items-center gap-2 truncate text-xs"><Avatar name={c.name} />{c.company}</span><span className="shrink-0 text-xs text-muted">{tr('{count} deals', { count: db.deals.filter(d => d.clientId === c.id).length })}</span></li>)}</ul>
             )}
           </Widget>
         </div>
@@ -273,11 +159,12 @@ export default function Dashboard() {
 }
 
 function Widget({ title, action, onAction, children }: { title: string; action?: string; onAction?: () => void; children: React.ReactNode }) {
+  const { t: tr, status: trStatus, lang: trLang, pick: pick } = useI18n();
   return (
     <Card>
-      <div className="mb-2 flex items-center justify-between gap-3">
+      <div className="mb-3 flex items-center justify-between">
         <h2 className="text-sm font-medium">{title}</h2>
-        {action && <button onClick={onAction} className="u-underline shrink-0 text-xs text-accent">{action}</button>}
+        {action && <button onClick={onAction} className="u-underline flex items-center gap-1 text-xs text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{action}<ArrowRight className="h-3 w-3" /></button>}
       </div>
       {children}
     </Card>

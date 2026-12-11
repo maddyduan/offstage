@@ -2,24 +2,25 @@
 import React, { useState, useEffect } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
-  ListTodo, Clapperboard, CircleDollarSign, Users,
-  Search, Bell, MessageSquare, Menu, X, ChevronDown, Sparkles,
+  LayoutDashboard, Target, Handshake, Clapperboard, CalendarDays,
+  ReceiptText, Wallet, Users, Search, Bell, MessageSquare, Menu, X, ChevronDown, Sparkles,
 } from 'lucide-react';
 import { useStore } from '../data/store';
 import { unreadConversationCount } from '../data/conversations';
-import { paymentRows, dueNowRows } from '../data/payments';
 import { signOut, PUBLIC_DEMO } from '../auth';
 import { LanguageSwitcher, useI18n } from '../i18n';
 import { Button } from './ui';
 
-// Five top-level modules only. Other screens (deals, scripts, calendar,
-// prospects, expenses) stay reachable through in-page links — they are no
-// longer first-class destinations in the sidebar.
-const NAV_ITEMS = [
-  { to: '/dashboard', label: 'Task desk', icon: ListTodo },
-  { to: '/messages', label: 'MessagesNav', icon: MessageSquare },
+const NAV = [
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/messages', label: 'Messages', icon: MessageSquare },
+  { to: '/prospects', label: 'Prospects', icon: Target },
+  { to: '/deals', label: 'Deals', icon: Handshake },
   { to: '/deliverables', label: 'Deliverables', icon: Clapperboard },
-  { to: '/payments', label: 'Payments', icon: CircleDollarSign },
+  { to: '/scripts', label: 'AI Scripts', icon: Sparkles },
+  { to: '/calendar', label: 'Calendar', icon: CalendarDays },
+  { to: '/invoices', label: 'Invoices', icon: ReceiptText },
+  { to: '/expenses', label: 'Expenses', icon: Wallet },
   { to: '/clients', label: 'Clients', icon: Users },
 ];
 
@@ -38,8 +39,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // Unread chats across onboarded prospects and deals — the same number the
   // Messages centre shows, so the badge and the page can never disagree.
   const unreadChats = unreadConversationCount(db);
-  // Money that is late or lands today — the same set the Payments hub opens on.
-  const dueNowCount = React.useMemo(() => dueNowRows(paymentRows(db)).length, [db]);
 
   React.useEffect(() => { setMobileOpen(false); setBellOpen(false); setProfileOpen(false); }, [loc.pathname]);
 
@@ -93,17 +92,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Sidebar */}
         <nav aria-label={tr('Main navigation')} className={`${mobileOpen ? 'block' : 'hidden'} fixed inset-y-header left-0 z-20 w-sidebar border-r border-border bg-surface p-3 md:sticky md:top-header md:block md:h-[calc(100vh-48px)]`}>
           <div className="flex flex-col gap-1">
-            {NAV_ITEMS.map(n => (
-              <NavLink key={n.to} to={n.to} end={n.to === '/dashboard'}
-                className={({ isActive }) => `u-underline flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${isActive ? 'bg-accent-soft font-semibold text-accent' : 'text-muted hover:bg-surface-alt hover:text-text'}`}>
+            {NAV.map(n => (
+              <NavLink key={n.to} to={n.to} className={({ isActive }) => `u-underline flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${isActive ? 'bg-accent-soft font-semibold text-accent' : 'text-muted hover:bg-surface-alt hover:text-text'}`}>
                 <n.icon className="h-4 w-4" aria-hidden />{t(n.label)}
                 {n.to === '/messages' && unreadChats > 0 && (
                   <span className="ml-auto rounded-pill bg-danger px-1.5 py-0.5 text-[10px] font-bold text-on-accent"
                     aria-label={tr('{count} conversations with unread brand messages', { count: unreadChats })}>{unreadChats}</span>
-                )}
-                {n.to === '/payments' && dueNowCount > 0 && (
-                  <span className="ml-auto rounded-pill bg-danger px-1.5 py-0.5 text-[10px] font-bold text-on-accent"
-                    aria-label={tr('{count} payments late or due today', { count: dueNowCount })}>{dueNowCount}</span>
                 )}
               </NavLink>
             ))}
@@ -129,7 +123,7 @@ function NotificationPanel({ onClose }: { onClose: () => void }) {
   const { db } = useStore();
   const items = [
     ...db.deliverables.filter(d => d.needsAttention).map(d => ({ id: d.id, text: tr('"{title}" needs attention', { title: d.title }), to: '/deliverables' })),
-    ...db.invoices.filter(i => i.status === 'overdue').map(i => ({ id: i.id, text: tr('Invoice {number} is overdue', { number: i.invoiceNumber }), to: '/payments' })),
+    ...db.invoices.filter(i => i.status === 'overdue').map(i => ({ id: i.id, text: tr('Invoice {number} is overdue', { number: i.invoiceNumber }), to: '/invoices' })),
   ];
   return (
     <div role="dialog" aria-label={tr('Notifications')} className="absolute right-0 top-10 z-40 w-80 rounded-lg border border-border bg-surface shadow-pop">
@@ -149,7 +143,7 @@ function ProfileMenu({ onClose }: { onClose: () => void }) {
   return (
     <div role="menu" className="absolute right-0 top-10 z-40 w-52 rounded-lg border border-border bg-surface p-1 shadow-pop">
       <div className="border-b border-border px-3 py-2"><p className="text-sm font-semibold">Maddy Duan</p><p className="text-xs text-muted">maddyduan@gmail.com</p></div>
-      {[['Settings', '/settings'], ['Task desk', '/dashboard']].map(([label, to]) => (
+      {[['Settings', '/settings'], ['Dashboard', '/dashboard']].map(([label, to]) => (
         <button key={to} role="menuitem" onClick={() => { nav(to); onClose(); }} className="w-full rounded-md px-3 py-2 text-left text-sm text-text hover:bg-surface-alt">{tr(label)}</button>
       ))}
       {PUBLIC_DEMO ? (
@@ -173,14 +167,14 @@ function SearchPalette({ onClose }: { onClose: () => void }) {
   const groups = [
     { label: 'Deals', items: db.deals.filter(d => d.brandName.toLowerCase().includes(q.toLowerCase())).map(d => ({ id: d.id, text: d.brandName, to: '/deals' })) },
     { label: 'Clients', items: db.clients.filter(c => c.name.toLowerCase().includes(q.toLowerCase()) || c.company.toLowerCase().includes(q.toLowerCase())).map(c => ({ id: c.id, text: `${c.name} · ${c.company}`, to: '/clients' })) },
-    { label: 'Payments', items: db.invoices.filter(i => i.invoiceNumber.toLowerCase().includes(q.toLowerCase())).map(i => ({ id: i.id, text: i.invoiceNumber, to: '/payments' })) },
+    { label: 'Invoices', items: db.invoices.filter(i => i.invoiceNumber.toLowerCase().includes(q.toLowerCase())).map(i => ({ id: i.id, text: i.invoiceNumber, to: '/invoices' })) },
   ].filter(g => g.items.length);
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-overlay-50 p-4 pt-24" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div role="dialog" aria-modal="true" aria-label={tr('Search')} className="w-full max-w-lg overflow-hidden rounded-lg bg-surface shadow-modal">
         <div className="flex items-center gap-2 border-b border-border p-3">
           <Search className="h-4 w-4 text-subtle" />
-          <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder={tr('Search deals, clients, payments…')} aria-label={tr('Search')} className="flex-1 bg-transparent text-sm outline-none placeholder:text-subtle" />
+          <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder={tr('Search deals, clients, invoices…')} aria-label={tr('Search')} className="flex-1 bg-transparent text-sm outline-none placeholder:text-subtle" />
         </div>
         <div className="max-h-96 overflow-y-auto p-2">
           {groups.length === 0 ? <p className="p-6 text-center text-xs text-muted">{tr('No results found.')}</p> : groups.map(g => (

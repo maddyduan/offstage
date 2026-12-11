@@ -32,7 +32,7 @@ export default function PayLink() {
         <Card className="mx-auto max-w-lg text-center">
           <h1 className="text-lg font-semibold">{tr('This payment link is not valid')}</h1>
           <p className="mt-2 text-sm text-muted">{tr('The link may have been revoked or mistyped. Ask the sender for a fresh link.')}</p>
-          <Link to="/payments" className="mt-4 inline-flex items-center gap-1 text-sm text-accent hover:underline">
+          <Link to="/invoices" className="mt-4 inline-flex items-center gap-1 text-sm text-accent hover:underline">
             <ArrowLeft className="h-4 w-4" /> {tr('Back to invoices')}          </Link>
         </Card>
       </Shell>

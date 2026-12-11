@@ -2,8 +2,7 @@
 // Output comes from a local template built off the brief. No model is called.
 import { useI18n } from '../i18n';
 import type { Language } from '../i18n';
-import React, { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import React, { useState } from 'react';
 import { Sparkles, Copy, Check, Trash2, RotateCw } from 'lucide-react';
 import { useStore, money } from '../data/store';
 import type {
@@ -111,35 +110,13 @@ function generate(
 export default function AiScripts() {
   const { t: tr, status: trStatus, lang: trLang, pick: pick } = useI18n();
   const { db, createScript, updateScriptVersion, deleteScript, replaceScriptVersions } = useStore();
-  const [params] = useSearchParams();
-  const dealParam = params.get('deal');
-  const scriptParam = params.get('script');
-  const initial = scriptParam
-    ? db.scripts.find(s => s.id === scriptParam)
-    : dealParam
-      ? db.scripts.find(s => s.dealId === dealParam)
-      : db.scripts[0];
-  const [brief, setBrief] = useState<ScriptBrief>(() => ({ ...(initial?.brief ?? emptyBrief()) }));
-  const [dealId, setDealId] = useState(initial?.dealId ?? dealParam ?? '');
-  const [deliverableId, setDeliverableId] = useState(initial?.deliverableId ?? '');
-  const [selectedId, setSelectedId] = useState<string | null>(initial?.id ?? null);
+  const [brief, setBrief] = useState<ScriptBrief>(() => ({ ...(db.scripts[0]?.brief ?? emptyBrief()) }));
+  const [dealId, setDealId] = useState(db.scripts[0]?.dealId ?? '');
+  const [deliverableId, setDeliverableId] = useState(db.scripts[0]?.deliverableId ?? '');
+  const [selectedId, setSelectedId] = useState<string | null>(db.scripts[0]?.id ?? null);
   const [view, setView] = useState<'copy' | 'video'>('copy');
   const [loading, setLoading] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
-
-  // Deep links from the deliverables page may arrive while the store is still
-  // hydrating; re-sync when the target id changes.
-  useEffect(() => {
-    if (!scriptParam && !dealParam) return;
-    const target = scriptParam
-      ? db.scripts.find(s => s.id === scriptParam)
-      : db.scripts.find(s => s.dealId === dealParam);
-    if (!target) return;
-    setSelectedId(target.id);
-    setDealId(target.dealId ?? dealParam ?? '');
-    setDeliverableId(target.deliverableId ?? '');
-    setBrief({ ...target.brief });
-  }, [scriptParam, dealParam, db.scripts]);
 
   const selected = db.scripts.find(s => s.id === selectedId) ?? null;
   // Seed records are static demo content, so they are localized for display.

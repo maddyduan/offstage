@@ -40,9 +40,6 @@ export const seedInvoices: Invoice[] = [
   { id: 'i3', clientId: 'c3', dealId: 'd3', invoiceNumber: 'INV-2026-0003', issueDate: '2026-12-05', paymentTerms: 'net_30', dueDate: '2027-01-04', currency: 'USD', taxRate: 0.08, discountCents: 0, clientNotes: '', status: 'partial', lineItems: [{ id: 'li4', description: 'Unboxing walkthrough', quantity: 1, unitPriceCents: 85000 }], amountPaidCents: 40000, sentAt: '2026-12-05T14:00:00Z', payoutStatus: 'pending' },
   { id: 'i4', clientId: 'c4', dealId: 'd4', invoiceNumber: 'INV-2026-0004', issueDate: '2026-11-10', paymentTerms: 'net_30', dueDate: '2026-12-10', currency: 'USD', taxRate: 0, discountCents: 0, clientNotes: '', status: 'paid', lineItems: [{ id: 'li5', description: 'Studio tour story set', quantity: 1, unitPriceCents: 120000 }], amountPaidCents: 120000, sentAt: '2026-11-10T08:00:00Z', paidAt: '2026-11-28T16:00:00Z', payoutStatus: 'settled' },
   { id: 'i5', clientId: 'c2', invoiceNumber: 'INV-2026-0005', issueDate: '2026-12-07', paymentTerms: 'net_30', dueDate: '2027-01-06', currency: 'USD', taxRate: 0, discountCents: 0, clientNotes: '', status: 'draft', lineItems: [], amountPaidCents: 0, payoutStatus: 'pending' },
-  // Due on the demo's "today" (2026-12-08) so the payments hub always has a
-  // same-day collection to act on, from a brand that is on the platform.
-  { id: 'i6', clientId: 'c3', invoiceNumber: 'INV-2026-0006', issueDate: '2026-11-23', paymentTerms: 'net_15', dueDate: '2026-12-08', currency: 'USD', taxRate: 0, discountCents: 0, clientNotes: '', status: 'sent', lineItems: [{ id: 'li6', description: 'Paid ads licence — 60 days', quantity: 1, unitPriceCents: 45000 }], amountPaidCents: 0, sentAt: '2026-11-23T09:00:00Z', payoutStatus: 'pending' },
 ];
 
 export const seedExpenses: Expense[] = [

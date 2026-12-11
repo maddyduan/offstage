@@ -11,11 +11,11 @@ test.describe('Bilingual UI', () => {
     await page.goto('/#/dashboard');
 
     await expect(page.getByRole('heading', { name: 'Good afternoon, Maddy' })).toBeVisible();
-    await expect(page.getByRole('navigation', { name: 'Main navigation' }).getByText('Task desk')).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Main navigation' }).getByText('Dashboard')).toBeVisible();
 
     await page.getByRole('button', { name: /Switch to Chinese|切换到中文/ }).click();
     await expect(page.getByRole('heading', { name: '下午好，Maddy' })).toBeVisible();
-    await expect(page.getByRole('navigation', { name: '主导航' }).getByText('任务台')).toBeVisible();
+    await expect(page.getByRole('navigation', { name: '主导航' }).getByText('工作台')).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
     expect(await page.evaluate(() => localStorage.getItem('offstage.language'))).toBe('zh');
 

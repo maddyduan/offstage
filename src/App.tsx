@@ -10,8 +10,7 @@ import Dashboard from './screens/Dashboard';
 import Messages from './screens/Messages';
 import Deals from './screens/Deals';
 import NewDeal, { EditDeal } from './screens/NewDeal';
-import { NewInvoice } from './screens/Invoices';
-import Payments from './screens/Payments';
+import { Invoices, NewInvoice } from './screens/Invoices';
 import Prospects from './screens/Prospects';
 import Clients from './screens/Clients';
 import { Deliverables, Calendar } from './screens/Deliverables';
@@ -60,9 +59,7 @@ export default function App() {
             <Route path="/deliverables" element={<Deliverables />} />
             <Route path="/scripts" element={<AiScripts />} />
             <Route path="/calendar" element={<Calendar />} />
-            <Route path="/payments" element={<Payments />} />
-            {/* The invoice list is now the payments hub; old links still work. */}
-            <Route path="/invoices" element={<Navigate to="/payments" replace />} />
+            <Route path="/invoices" element={<Invoices />} />
             <Route path="/invoices/new" element={<NewInvoice />} />
             <Route path="/clients" element={<Clients />} />
             <Route path="/expenses" element={<Expenses />} />

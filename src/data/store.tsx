@@ -28,7 +28,7 @@ const initial: DB = {
   clients: seedClients, prospects: seedProspects, deals: seedDeals,
   deliverables: seedDeliverables, invoices: seedInvoices, expenses: seedExpenses,
   businessProfile: seedBusinessProfile, paymentMethods: seedPaymentMethods,
-  notificationSettings: seedNotificationSettings, invoiceSeq: 6,
+  notificationSettings: seedNotificationSettings, invoiceSeq: 5,
   scripts: seedScripts, messages: seedMessages, aiSuggestions: seedAiSuggestions,
   paymentLinks: seedPaymentLinks,
 };
@@ -45,14 +45,6 @@ function save(db: DB) {
 }
 
 // ---- money helpers (mirror schema.sql triggers) ----
-/**
- * Demo clock. Every seed date (deliverable due dates, invoice due dates) is
- * authored around this day, so "today", "overdue" and "due in N days" stay
- * stable no matter when the demo is opened. Swap for the real date when the
- * data layer becomes a backend.
- */
-export const DEMO_TODAY = '2026-12-08';
-
 export const TERM_DAYS: Record<string, number> = {
   due_on_receipt: 0, net_7: 7, net_15: 15, net_30: 30, net_60: 60, net_90: 90,
 };

@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => { await signIn(page); });
 
 const SCREENS = [
   '/dashboard', '/prospects', '/deals', '/deliverables', '/scripts', '/calendar',
-  '/payments', '/clients', '/expenses', '/settings',
+  '/invoices', '/clients', '/expenses', '/settings',
   '/settings/notifications',
 ];
 

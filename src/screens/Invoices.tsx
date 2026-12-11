@@ -1,12 +1,72 @@
-// S14 Select a Deal + S15 New Invoice. The invoice list itself now lives in
-// Payments.tsx, which organises the same data around the money.
+// S13 Invoices list + S14 Select a Deal + S15 New Invoice.
 import { useI18n } from '../i18n';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, Plus, FileText, Check } from 'lucide-react';
-import { useStore, money, TERM_DAYS, addDays } from '../data/store';
-import type { PaymentTerms, Currency, LineItem } from '../data/types';
-import { Button, Card, Modal, Input, Select, Textarea, Field, Segmented, Alert } from '../components/ui';
+import { useStore, money, invoiceTotals, deriveInvoiceStatus, TERM_DAYS, addDays, getClient } from '../data/store';
+import type { InvoiceStatus, PaymentTerms, Currency, LineItem } from '../data/types';
+import { Badge, Button, Card, Modal, FilterTabs, EmptyState, Input, Select, Textarea, Field, Segmented, Alert, statusTone, niceStatus } from '../components/ui';
+import { InvoicePaymentActions } from './InvoicePayment';
+
+const STATUSES: (InvoiceStatus | 'all')[] = ['all', 'draft', 'sent', 'overdue', 'partial', 'paid', 'voided'];
+const nice = (s: string) => s.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+
+export function Invoices() {
+  const { t: tr, status: trStatus, lang: trLang, pick: pick } = useI18n();
+  const { db } = useStore();
+  const nav = useNavigate();
+  const [filter, setFilter] = useState('all');
+  const [q, setQ] = useState('');
+  const counts = useMemo(() => Object.fromEntries(STATUSES.map(s => [s, s === 'all' ? db.invoices.length : db.invoices.filter(i => deriveInvoiceStatus(i) === s).length])), [db.invoices]);
+  const rows = db.invoices.filter(i => (filter === 'all' || deriveInvoiceStatus(i) === filter) && (i.invoiceNumber.toLowerCase().includes(q.toLowerCase()) || db.clients.find(c => c.id === i.clientId)?.company.toLowerCase().includes(q.toLowerCase())));
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div><h1 className="text-lg font-semibold">{tr('Invoices')}</h1><p className="mt-0.5 text-xs text-muted">{tr('Create invoices and keep track of what\'s been paid.')}</p></div>
+        <Button onClick={() => nav('/invoices/new')}><Plus className="h-4 w-4" /> {tr('New Invoice')}</Button>
+      </div>
+      <Card className="!p-0">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4">
+          <FilterTabs value={filter} onChange={setFilter} options={STATUSES.map(s => ({ value: s, label: s === 'all' ? tr('All') : trStatus(s), count: counts[s] }))} />
+          <div className="relative w-full max-w-xs pb-3"><Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-subtle" /><Input value={q} onChange={e => setQ(e.target.value)} placeholder={tr('Search invoices…')} className="pl-9" aria-label={tr('Search invoices')} /></div>
+        </div>
+        {rows.length === 0 ? <EmptyState title={tr('No invoices found')} hint={tr('Create an invoice to start tracking payments.')} action={<Button size="sm" onClick={() => nav('/invoices/new')}>{tr('New Invoice')}</Button>} /> : (
+          <div className="overflow-x-auto"><table className="w-full text-sm">
+            <thead><tr className="border-b border-border text-left text-xs uppercase tracking-wide text-subtle">
+              <th className="px-5 py-2.5 font-semibold">{tr('Invoice #')}</th><th className="px-3 py-2.5 font-semibold">{tr('Client / Deal')}</th>
+              <th className="px-3 py-2.5 font-semibold">{tr('Amount')}</th><th className="px-3 py-2.5 font-semibold">{tr('Status')}</th>
+              <th className="px-3 py-2.5 font-semibold">{tr('Created')}</th><th className="px-3 py-2.5 font-semibold">{tr('Sent')}</th><th className="px-3 py-2.5 font-semibold">{tr('Paid')}</th>
+              <th className="px-3 py-2.5 font-semibold">{tr('Payment')}</th>
+            </tr></thead>
+            <tbody>{rows.map(i => {
+              const st = deriveInvoiceStatus(i);
+              const client = getClient(db, i.clientId);
+              return (
+                <tr key={i.id} className="border-b border-border last:border-0 hover:bg-surface-alt">
+                  <td className="px-5 py-3 font-medium">{i.invoiceNumber}{i.attachmentName && <span className="mt-0.5 block text-[10px] font-normal text-subtle">PDF · {i.attachmentName}</span>}</td>
+                  <td className="px-3 py-3">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm">{client?.company ?? '—'}</span>
+                      {client?.onPlatform && <Badge tone="success">{tr('On platform')}</Badge>}
+                    </div>
+                    <div className="text-xs text-muted">{db.deals.find(d => d.id === i.dealId)?.brandName ?? tr('No deal')}</div>
+                  </td>
+                  <td className="px-3 py-3 font-medium">{money(invoiceTotals(i).totalCents, i.currency)}</td>
+                  <td className="px-3 py-3"><Badge tone={statusTone(st)}>{trStatus(st)}</Badge></td>
+                  <td className="px-3 py-3 text-xs text-muted">{i.issueDate}</td>
+                  <td className="px-3 py-3 text-xs text-muted">{i.sentAt?.slice(0, 10) ?? '—'}</td>
+                  <td className="px-3 py-3 text-xs text-muted">{i.paidAt?.slice(0, 10) ?? '—'}</td>
+                  <td className="px-3 py-3"><InvoicePaymentActions invoice={i} /></td>
+                </tr>
+              );
+            })}</tbody>
+          </table></div>
+        )}
+      </Card>
+    </div>
+  );
+}
 
 export function NewInvoice() {
   const { t: tr, status: trStatus, lang: trLang, pick: pick } = useI18n();
@@ -60,7 +120,7 @@ export function NewInvoice() {
       attachmentName: tab === 'upload' ? uploadedFile!.name : undefined,
     });
     if (send) updateInvoice(inv.id, { status: 'sent', sentAt: new Date().toISOString() });
-    nav('/payments');
+    nav('/invoices');
   };
 
   return (
@@ -129,7 +189,7 @@ export function NewInvoice() {
       </Card>
 
       <div className="fixed inset-x-0 bottom-0 z-20 flex justify-end gap-2 border-t border-border bg-surface p-4">
-        <Button variant="secondary" onClick={() => nav('/payments')}>{tr('Cancel')}</Button>
+        <Button variant="secondary" onClick={() => nav('/invoices')}>{tr('Cancel')}</Button>
         <Button variant="secondary" onClick={() => save(false)} disabled={!canSubmit}>{tr('Save as draft')}</Button>
         <Button onClick={() => save(true)} disabled={!canSubmit}>{tr('Create & send')}</Button>
       </div>

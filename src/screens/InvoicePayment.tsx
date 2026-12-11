@@ -17,8 +17,7 @@ export function InvoicePaymentActions({ invoice }: { invoice: Invoice }) {
   const link = getActiveLink(db, invoice.id);
   const t = invoiceTotals(invoice);
   const outstanding = Math.max(0, t.totalCents - invoice.amountPaidCents);
-  // Nothing left to collect: paid in full, or a draft with no amount on it yet.
-  const settled = invoice.payoutStatus === 'settled' || invoice.status === 'paid' || outstanding <= 0;
+  const settled = invoice.payoutStatus === 'settled' || invoice.status === 'paid';
   const canInstant = !!client?.onPlatform && outstanding > 0 && invoice.payoutStatus === 'pending';
 
   const url = link ? `${location.origin}${location.pathname}#/pay/${link.token}` : '';
@@ -58,10 +57,7 @@ export function InvoicePaymentActions({ invoice }: { invoice: Invoice }) {
       {(invoice.payoutStatus === 'settled' || invoice.payoutStatus === 'instant_requested') && (
         <span className="inline-flex items-center gap-1">
           <Badge tone="success">{tr(invoice.payoutStatus === 'settled' ? 'Instant payout settled' : 'Instant payout requested')}</Badge>
-          {/* Once the brand has paid in full there is no advance left to quote. */}
-          {payoutOptions(invoice).instantNetCents > 0 && (
-            <span className="text-[10px] text-muted">{money(payoutOptions(invoice).instantNetCents, invoice.currency)}</span>
-          )}
+          <span className="text-[10px] text-muted">{money(payoutOptions(invoice).instantNetCents, invoice.currency)}</span>
         </span>
       )}
 
@@ -70,7 +66,7 @@ export function InvoicePaymentActions({ invoice }: { invoice: Invoice }) {
   );
 }
 
-export function InstantPayoutModal({ invoice, onClose, onConfirm }: { invoice: Invoice; onClose: () => void; onConfirm: () => void }) {
+function InstantPayoutModal({ invoice, onClose, onConfirm }: { invoice: Invoice; onClose: () => void; onConfirm: () => void }) {
   const { t: tr, status: trStatus, lang: trLang, pick: pick } = useI18n();
   const o = payoutOptions(invoice);
   return (

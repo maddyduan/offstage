@@ -78,7 +78,7 @@ function ClientChatModal({ clientId, onClose }: { clientId: string; onClose: () 
       ) : (
         <EmptyState
           title={tr('No conversation to open yet')}
-          hint={tr('Create a deal for this brand first, then you can chat here.')}
+          hint={tr('Create a prospect or a deal for this brand first, then you can chat here.')}
         />
       )}
     </Modal>
