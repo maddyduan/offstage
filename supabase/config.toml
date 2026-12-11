@@ -1,0 +1,40 @@
+# Supabase local config. Run `supabase start` to boot the whole stack locally.
+project_id = "offstage-clone"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 15
+
+[db.pooler]
+enabled = false
+
+[studio]
+enabled = true
+port = 54323
+
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:5173"
+additional_redirect_urls = ["http://127.0.0.1:5173/auth/callback", "http://127.0.0.1:5173/reset-password"]
+jwt_expiry = 3600
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+enable_confirmations = false   # set true in production for email verification
+
+[analytics]
+enabled = false
+
+# Scheduled jobs: replace <PROJECT_REF> and set CRON_SECRET in .env.local,
+# then `supabase functions deploy` and configure these in the hosted dashboard
+# (pg_cron / Supabase Cron). Local `supabase start` does not run the scheduler.
+# See supabase/cron.sql for the exact SQL statements.

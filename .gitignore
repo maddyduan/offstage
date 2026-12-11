@@ -1,0 +1,15 @@
+# dependencies
+node_modules/
+dist/
+
+# local env — NEVER commit real keys
+.env
+.env.local
+.env.*.local
+
+# build caches
+*.tsbuildinfo
+.playwright-cli/
+
+# logs
+*.log

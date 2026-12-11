@@ -1,0 +1,48 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; }
+  body { font-family: var(--font-sans); background: var(--bg); color: var(--text); }
+  /* Focus ring for every interactive element (tokens.css has the canonical rule;
+     reinforce here after Tailwind preflight). */
+  :where(button, a, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Motion layer — one entrance on load, one hover lift, one press, one drawn underline.
+   Every foreground pair uses semantic tokens; no hard-coded theme colours. */
+@keyframes u-enter-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.u-enter { animation: u-enter-in var(--motion-enter) var(--ease) both; }
+
+.u-lift {
+  transition: transform var(--motion-base) var(--ease), box-shadow var(--motion-base) var(--ease);
+}
+.u-lift:hover  { transform: translateY(calc(-1 * var(--lift))); }
+.u-lift:active { transform: translateY(0); }
+
+.u-underline { position: relative; }
+.u-underline::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: -2px;
+  height: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--motion-base) var(--ease);
+}
+.u-underline:hover::after,
+.u-underline[aria-current="page"]::after { transform: scaleX(1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .u-enter { animation: none; }
+  .u-lift, .u-lift:hover, .u-lift:active { transform: none; transition: none; }
+  .u-underline::after { transition: none; }
+}
